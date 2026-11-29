@@ -1,9 +1,6 @@
 package com.example.springdemo.service;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.JwtParser;
-import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,9 +25,9 @@ public class JwtService {
     private final JwtParser jwtParser;
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
-                      @Value("{app.jwt.expiration-ms}") long expirationMS,
-                      @Value("{app.jwt.issuer}") String issuer,
-                      @Value("{app.jwt.audience}") String audience)
+                      @Value("${app.jwt.expiration-ms}") long expirationMS,
+                      @Value("${app.jwt.issuer}") String issuer,
+                      @Value("${app.jwt.audience}") String audience)
     {
         this.signingKey= Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
 
@@ -48,10 +45,10 @@ public class JwtService {
                 .requireIssuer(issuer)
                 .requireAudience(audience)
 
-                .sig()
-                .clear()
-                .add(Jwts.SIG.HS256)
-                .and()
+//                .sig()
+//                .clear()
+//                .add(Jwts.SIG.HS256)
+//                .and()
 
                 .build();
     }
@@ -70,23 +67,29 @@ public class JwtService {
 
     }
 
-    public Claims validateToken(String token)
-    {
-        Claims claims = jwtParser.parseSignedClaims(token)
-                .getPayload();
+    public Claims validateToken(String token) {
 
-        if(claims.getSubject() == null || claims.getSubject().isBlank() || claims.getExpiration() == null)
+        Jws<Claims> signedClaims = jwtParser.parseSignedClaims(token);
+
+        if (!"HS256".equals(signedClaims.getHeader().getAlgorithm()))
         {
-            throw new JwtException("Required JWt claims are missing!");
+            throw new JwtException("Unsupported signature algorithm");
+        }
+
+        Claims claims = signedClaims.getPayload();
+
+        if (claims.getSubject() == null || claims.getSubject().isBlank() || claims.getExpiration() == null)
+        {
+
+            throw new JwtException("Required JWT claims are missing");
         }
 
         return claims;
-
     }
 
-    public long getExpirationMS(){
+    public long getExpirationMS()
+    {
         return expirationMS;
     }
-
 
 }
