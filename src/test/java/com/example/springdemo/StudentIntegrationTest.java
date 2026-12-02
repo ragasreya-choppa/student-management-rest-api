@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,8 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.JsonNode;import java.util.Optional;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,22 +52,21 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles = "ADMIN")
     void testCreateStudent() throws Exception{
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-
-        System.out.println("TEST AUTHENTICATION: " + authentication);
-
-        if (authentication != null) {
-            System.out.println("TEST USERNAME: " + authentication.getName());
-
-            System.out.println("TEST AUTHENTICATED: "
-                    + authentication.isAuthenticated());
-
-            System.out.println("TEST AUTHORITIES: "
-                    + authentication.getAuthorities());
-        }
+//        Authentication authentication =
+//                SecurityContextHolder.getContext().getAuthentication();
+//
+//        System.out.println("TEST AUTHENTICATION: " + authentication);
+//
+//        if (authentication != null) {
+//            System.out.println("TEST USERNAME: " + authentication.getName());
+//
+//            System.out.println("TEST AUTHENTICATED: "
+//                    + authentication.isAuthenticated());
+//
+//            System.out.println("TEST AUTHORITIES: "
+//                    + authentication.getAuthorities());
+//        }
 
         String jsonBody = """
                 {
@@ -79,6 +76,7 @@ public class StudentIntegrationTest {
                 """;
 
         MvcResult result = mockMvc.perform(post("/students")
+                        .with(user("user").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonBody))
                 .andExpect(status().isCreated())
@@ -103,7 +101,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles = "ADMIN")
+//    @WithMockUser(roles = "ADMIN")
     void testUpdateStudent() throws Exception{
         // create and save student
         Student student = new Student("Manu","Java");
@@ -119,6 +117,7 @@ public class StudentIntegrationTest {
 
         // send PUT request and verify response
         mockMvc.perform(put("/students/{id}",savedStudent.getStudentId())
+                        .with(user("user").roles("ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonBody))
                 .andExpect(status().isOk())
@@ -138,7 +137,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles = "ADMIN")
+//    @WithMockUser(roles = "ADMIN")
     void testDeleteStudent() throws Exception{
         Student student = new Student("Sreya","Java");
         Student savedStudent = studentRepository.save(student);
@@ -147,7 +146,9 @@ public class StudentIntegrationTest {
 
         assertTrue(studentRepository.existsById(studentId));
 
-        mockMvc.perform(delete("/students/{id}",studentId)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/students/{id}",studentId)
+                .with(user("user").roles("ADMIN")))
+                .andExpect(status().isNoContent());
 
         assertFalse(studentRepository.existsById(studentId));
 
@@ -155,7 +156,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles = "ADMIN")
+//    @WithMockUser(roles = "ADMIN")
     void testCreateStudentWithBlankName() throws Exception{
 
         // create a JSON with Blank studentName
@@ -172,7 +173,11 @@ public class StudentIntegrationTest {
 
 
         // send POST request with invalid data using MockMvc
-        mockMvc.perform(post("/students").contentType(MediaType.APPLICATION_JSON).content(jsonBody)).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/students")
+                        .with(user("user").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isBadRequest());
 
         // count students after the request
         long countAfter = studentRepository.count();
@@ -185,7 +190,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles="ADMIN")
+//    @WithMockUser(roles="ADMIN")
     void testCreateStudentWithBlankCourse() throws Exception{
 
         String jsonBody = """
@@ -197,7 +202,11 @@ public class StudentIntegrationTest {
 
         long countBefore = studentRepository.count();
 
-        mockMvc.perform(post("/students").contentType(MediaType.APPLICATION_JSON).content(jsonBody)).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/students")
+                        .with(user("user").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andExpect(status().isBadRequest());
 
         long countAfter = studentRepository.count();
 
@@ -221,7 +230,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles="ADMIN")
+//    @WithMockUser(roles="ADMIN")
     void testUpdateNonExistingStudent() throws Exception{
 
         // choose a non-existing student
@@ -243,7 +252,9 @@ public class StudentIntegrationTest {
         long countBefore = studentRepository.count();
 
         // perform PUT request
-        mockMvc.perform(put("/students/{id}",studentId).contentType(MediaType.APPLICATION_JSON).content(jsonBody))
+        mockMvc.perform(put("/students/{id}",studentId)
+                        .with(user("user").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(jsonBody))
                 .andExpect(status().isNotFound());
 
         // verify the student was not created
@@ -259,7 +270,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser(roles="ADMIN")
+//    @WithMockUser(roles="ADMIN")
     void testDeleteNonExistentStudent() throws Exception{
 
         Integer studentId = 999999;
@@ -268,7 +279,9 @@ public class StudentIntegrationTest {
 
         long countBefore = studentRepository.count();
 
-        mockMvc.perform(delete("/students/{id}",studentId)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/students/{id}",studentId)
+                .with(user("user").roles("ADMIN")))
+                .andExpect(status().isNotFound());
 
         long countAfter = studentRepository.count();
 
