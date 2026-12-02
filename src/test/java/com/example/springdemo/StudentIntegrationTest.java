@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -18,6 +19,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.JsonNode;import java.util.Optional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -40,6 +43,7 @@ public class StudentIntegrationTest {
     @Test
     @Transactional
     void testGetStudentById() throws Exception{
+
         Student student = new Student("Sreya","Java");
         Student savedStudent = studentRepository.save(student);
 
@@ -50,7 +54,23 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles = "ADMIN")
     void testCreateStudent() throws Exception{
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        System.out.println("TEST AUTHENTICATION: " + authentication);
+
+        if (authentication != null) {
+            System.out.println("TEST USERNAME: " + authentication.getName());
+
+            System.out.println("TEST AUTHENTICATED: "
+                    + authentication.isAuthenticated());
+
+            System.out.println("TEST AUTHORITIES: "
+                    + authentication.getAuthorities());
+        }
+
         String jsonBody = """
                 {
                 "studentName" : "Manu",
@@ -83,6 +103,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles = "ADMIN")
     void testUpdateStudent() throws Exception{
         // create and save student
         Student student = new Student("Manu","Java");
@@ -117,6 +138,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles = "ADMIN")
     void testDeleteStudent() throws Exception{
         Student student = new Student("Sreya","Java");
         Student savedStudent = studentRepository.save(student);
@@ -133,6 +155,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles = "ADMIN")
     void testCreateStudentWithBlankName() throws Exception{
 
         // create a JSON with Blank studentName
@@ -162,6 +185,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles="ADMIN")
     void testCreateStudentWithBlankCourse() throws Exception{
 
         String jsonBody = """
@@ -197,6 +221,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles="ADMIN")
     void testUpdateNonExistingStudent() throws Exception{
 
         // choose a non-existing student
@@ -218,7 +243,7 @@ public class StudentIntegrationTest {
         long countBefore = studentRepository.count();
 
         // perform PUT request
-        mockMvc.perform(put("/students{id}",studentId).contentType(MediaType.APPLICATION_JSON).content(jsonBody))
+        mockMvc.perform(put("/students/{id}",studentId).contentType(MediaType.APPLICATION_JSON).content(jsonBody))
                 .andExpect(status().isNotFound());
 
         // verify the student was not created
@@ -234,6 +259,7 @@ public class StudentIntegrationTest {
 
     @Test
     @Transactional
+    @WithMockUser(roles="ADMIN")
     void testDeleteNonExistentStudent() throws Exception{
 
         Integer studentId = 999999;
