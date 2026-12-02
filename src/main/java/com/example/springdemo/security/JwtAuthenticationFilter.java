@@ -54,7 +54,16 @@ public class JwtAuthenticationFilter
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException
+    {
+
+        System.out.println("JWT FILTER EXECUTED");
+
+        System.out.println("FILTER REQUEST METHOD: " + request.getMethod());
+
+        System.out.println("FILTER REQUEST URI: " + request.getRequestURI());
+
+        System.out.println("FILTER AUTHENTICATION: " + SecurityContextHolder.getContext().getAuthentication());
 
         String authHeader = request.getHeader("Authorization");
 
