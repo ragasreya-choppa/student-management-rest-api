@@ -2,6 +2,7 @@ package com.example.springdemo;
 
 import com.example.springdemo.service.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,14 @@ public class JwtServiceTest {
         assertTrue(claims.getExpiration().after(claims.getIssuedAt()));
 
     }
+
+    @Test
+    void shouldRejectMalformedToken()
+    {
+        assertThrows(JwtException.class,()-> jwtService.validateToken("invalid-token"));
+    }
+
+    
 
 
 
