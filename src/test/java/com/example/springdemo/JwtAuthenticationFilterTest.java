@@ -85,6 +85,8 @@ public class JwtAuthenticationFilterTest
 
 
     // test case - request without authorization header
+//    If an incoming request does not contain an Authorization header, JWT filter should not attempt to validate a token.
+//    It should allow the request to continue through the filter chain.
     @Test
     void shouldContinueFilterChainWhenAuthorizationIsMissing() throws Exception
     {
@@ -99,6 +101,7 @@ public class JwtAuthenticationFilterTest
 
 
     //test case - authorization does not contain Bearer token
+    //If the Authorization header contains a different authentication scheme, JWT filter should ignore it.
     @Test
     void shouldContinueFilterChainWhenHeaderIsNotBearer() throws Exception
     {
@@ -115,6 +118,8 @@ public class JwtAuthenticationFilterTest
     }
 
     // test case - valid JWT token
+    // When a valid JWT is received, the filter should validate the token, extract the username, retrieve user details,
+    // create an authenticated object, store it in SecurityContextHolder and continue the filter chain.
     @Test
     void shouldAuthenticateWhenTokenIsValid() throws Exception
     {
@@ -148,6 +153,8 @@ public class JwtAuthenticationFilterTest
     }
 
     // test case - Invalid JWT token
+    //If JWT validation throws an exception,
+    // filter should clear the security context, invoke the authentication entry point and stop request processing.
     @Test
     void shouldRejectWhenTokenIsInvalid() throws Exception
     {
@@ -169,6 +176,7 @@ public class JwtAuthenticationFilterTest
 
 
     // test case - Expired JWT token
+    // If JWT validation throws an ExpiredJwtException, filter should reject the request.
     @Test
     void shouldRejectWhenTokenIsExpired() throws Exception
     {
@@ -192,6 +200,8 @@ public class JwtAuthenticationFilterTest
     }
 
     // test case - user does not exists
+    // Even if the JWT is valid, the user associated with that token might have been deleted from database.
+    //The filter should reject authentication.
     @Test
     void shouldRejectWhenUserDoesNotExists() throws Exception
     {
@@ -216,6 +226,7 @@ public class JwtAuthenticationFilterTest
     }
 
     // test case - disabled user account
+    // A valid JWT should not allow a disabled user to access protected resources.
     @Test
     void shouldRejectWhenUserIsDisabled() throws Exception
     {
@@ -245,6 +256,11 @@ public class JwtAuthenticationFilterTest
 
     }
 
+    // test case- authentication already exists
+    //If authentication already exists in SecurityContextHolder and
+    // the incoming token and account pass validation,
+    // our filter should not unnecessarily replace the existing authentication object.
 
+    
 }
 
