@@ -47,6 +47,24 @@ public class JwtServiceTest {
 
     }
 
+    // helper method
+    private String createToken(
+            String issuer,
+            String audience,
+            SecretKey key) {
+
+        Instant now = Instant.now();
+
+        return Jwts.builder()
+                .subject(userDetails.getUsername())
+                .issuer(issuer)
+                .audience().add(audience).and()
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(900)))
+                .signWith(key, Jwts.SIG.HS256)
+                .compact();
+    }
+
     @Test
     void shouldGenerateToken()
     {
@@ -96,6 +114,18 @@ public class JwtServiceTest {
 
         assertThrows(ExpiredJwtException.class, ()-> jwtService.validateToken(expiredToken));
 
+    }
+
+
+    @Test
+    void shouldRejectTokenSignedWithDifferentKey()
+    {
+        SecretKey differentKey = Jwts.SIG.HS256.key().build();
+
+        String token = createToken(ISSUER, AUDIENCE, differentKey);
+
+        assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
+        
     }
 
 
