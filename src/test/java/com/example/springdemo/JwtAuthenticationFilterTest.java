@@ -21,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -189,5 +190,30 @@ public class JwtAuthenticationFilterTest
         verifyNoInteractions(filterChain, userDetailsService);
 
     }
+
+    // test case - user does not exists
+    @Test
+    void shouldRejectWhenUserDoesNotExists() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer valid-token");
+
+        when(jwtService.validateToken("valid-token")).thenReturn(claims);
+
+        when(claims.getSubject()).thenReturn("unknownuser");
+
+        when(userDetailsService.loadUserByUsername("unknownuser")).thenThrow(new UsernameNotFoundException("User Not Found"));
+
+        //Act
+        jwtAuthenticationFilter.doFilter(request, response,filterChain);
+
+        //Assert
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(authenticationEntryPoint).commence(eq(request), eq(response), any(BadCredentialsException.class));
+
+        verifyNoInteractions(filterChain);
+    }
+
 }
 
