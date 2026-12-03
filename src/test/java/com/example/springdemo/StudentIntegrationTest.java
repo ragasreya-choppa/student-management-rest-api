@@ -288,6 +288,4 @@ public class StudentIntegrationTest {
         assertEquals(countBefore, countAfter);
     }
 
-
-
 }

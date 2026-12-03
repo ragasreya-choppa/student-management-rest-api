@@ -1,0 +1,59 @@
+package com.example.springdemo;
+
+import com.example.springdemo.service.JwtService;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import static org.junit.jupiter.api.Assertions.*;
+
+
+import javax.crypto.SecretKey;
+
+public class JwtServiceTest {
+    private static final String TEST_SECRET = "VGhpcy1pcy1hLXRlc3Qta2V5LW5vdC1mb3ItcHJvZC0=";
+
+    private static final String ISSUER = "student-management-rest-api-test";
+
+    private static final String AUDIENCE = "student-api-test";
+
+    private JwtService jwtService;
+
+    private UserDetails userDetails;
+
+    private SecretKey signingKey;
+
+    @BeforeEach
+    void setUp(){
+
+        jwtService = new JwtService(TEST_SECRET,900000L, ISSUER, AUDIENCE);
+
+
+        userDetails = User.builder()
+                .username("testuser")
+                .password("testpassword")
+                .roles("USER")
+                .build();
+
+        signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(TEST_SECRET);
+
+    }
+
+    @Test
+    void shouldGenerateToken()
+    {
+        String token = jwtService.generateToken(userDetails);
+        assertNotNull(token);
+        assertFalse(token.isBlank());
+        assertEquals(3, token.split("\\.").length);
+    }
+
+    
+
+
+
+
+
+}
