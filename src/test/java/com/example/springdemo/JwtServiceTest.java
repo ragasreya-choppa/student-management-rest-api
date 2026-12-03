@@ -158,6 +158,20 @@ public class JwtServiceTest {
     }
 
 
+    @Test
+    void shouldRejectTokenWithoutExpiration()
+    {
+        String token = Jwts.builder()
+                .subject("testuser")
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+
+        assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
+    }
+
+
 
 
 
