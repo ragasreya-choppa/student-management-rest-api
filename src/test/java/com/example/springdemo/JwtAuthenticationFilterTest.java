@@ -4,6 +4,7 @@ import com.example.springdemo.security.JwtAuthenticationFilter;
 import com.example.springdemo.service.JwtService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -19,6 +20,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 @ExtendWith(MockitoExtension.class)
 public class JwtAuthenticationFilterTest
 {
+    // add required objects
     @Mock
     private JwtService jwtService;
 
@@ -43,6 +45,7 @@ public class JwtAuthenticationFilterTest
     private UserDetails userDetails;
 
 
+    // initialize objects using @BeforeEach
     @BeforeEach
     void setup()
     {
@@ -62,5 +65,14 @@ public class JwtAuthenticationFilterTest
                 .roles("USER")
                 .build();
     }
+
+    // clean up security context using @AfterEach
+    @AfterEach
+    void tearDown()
+    {
+        SecurityContextHolder.clearContext();
+    }
+
+
 }
 
