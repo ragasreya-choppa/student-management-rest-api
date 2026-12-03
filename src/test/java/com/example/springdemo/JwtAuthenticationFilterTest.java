@@ -6,6 +6,7 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -79,6 +80,7 @@ public class JwtAuthenticationFilterTest
 
 
     // test case - request without authorization header
+    @Test
     void shouldContinueFilterChainWhenAuthorizationIsMissing() throws Exception
     {
         jwtAuthenticationFilter.doFilter(request, response, filterChain);
@@ -91,6 +93,21 @@ public class JwtAuthenticationFilterTest
     }
 
 
+    //test case - authorization does not contain Bearer token
+    @Test
+    void shouldContinueFilterChainWhenHeaderIsNotBearer() throws Exception
+    {
+        request.addHeader("Authorization", "dummy-credentials");
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(filterChain).doFilter(request, response);
+
+        verifyNoInteractions(jwtService, userDetailsService, authenticationEntryPoint);
+
+    }
 
 
 }
