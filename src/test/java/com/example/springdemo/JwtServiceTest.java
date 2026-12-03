@@ -136,6 +136,14 @@ public class JwtServiceTest {
         assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
     }
 
+    @Test
+    void shouldRejectIncorrectIssuer()
+    {
+        String token = createToken("incorrecct-issuer", AUDIENCE, signingKey);
+
+        assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
+    }
+
 
 
 
