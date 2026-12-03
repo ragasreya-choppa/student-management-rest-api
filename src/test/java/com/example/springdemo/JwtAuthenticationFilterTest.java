@@ -3,6 +3,7 @@ package com.example.springdemo;
 import com.example.springdemo.security.JwtAuthenticationFilter;
 import com.example.springdemo.service.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
@@ -140,6 +142,26 @@ public class JwtAuthenticationFilterTest
 
         verifyNoInteractions(authenticationEntryPoint);
 
+    }
+
+    // test case - Invalid JWT token
+    @Test
+    void shouldRejectWhenTokenIsInvalid() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer invalid-token");
+
+        when(jwtService.validateToken("invaid-token")).thenThrow(new JwtException("Invalid token"));
+
+        //Act
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        //Assert
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(authenticationEntryPoint).commence(eq(request),eq(response), any(BadCredentialsException.class));
+
+        verifyNoInteractions(filterChain, userDetailsService);
     }
 
 
