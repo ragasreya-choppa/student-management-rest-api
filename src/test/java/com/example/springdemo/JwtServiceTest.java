@@ -144,6 +144,19 @@ public class JwtServiceTest {
         assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
     }
 
+    @Test
+    void voidShouldRejectTokenWithoutSubject()
+    {
+        String token = Jwts.builder()
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
+                .expiration(Date.from(Instant.now().plusSeconds(900)))
+                .signWith(signingKey,Jwts.SIG.HS256)
+                .compact();
+
+        assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
+    }
+
 
 
 
