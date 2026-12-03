@@ -17,6 +17,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
 @ExtendWith(MockitoExtension.class)
 public class JwtAuthenticationFilterTest
 {
@@ -72,6 +76,21 @@ public class JwtAuthenticationFilterTest
     {
         SecurityContextHolder.clearContext();
     }
+
+
+    // test case - request without authorization header
+    void shouldContinueFilterChainWhenAuthorizationIsMissing() throws Exception
+    {
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(filterChain).doFilter(request, response);
+
+        verifyNoInteractions(jwtService, userDetailsService, authenticationEntryPoint);
+    }
+
+
 
 
 }
