@@ -12,15 +12,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class JwtAuthenticationFilterTest
@@ -106,6 +106,39 @@ public class JwtAuthenticationFilterTest
         verify(filterChain).doFilter(request, response);
 
         verifyNoInteractions(jwtService, userDetailsService, authenticationEntryPoint);
+
+    }
+
+    // test case - valid JWT token
+    @Test
+    void shouldAuthenticateWhenTokenIsValid() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer valid-token");
+
+        when(jwtService.validateToken("valid-token")).thenReturn(claims);
+
+        when(claims.getSubject()).thenReturn("testuser");
+
+        when(userDetailsService.loadUserByUsername("testuser")).thenReturn(userDetails);
+
+        //Act
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        //Assert
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        assertNull(authentication);
+        assertTrue(authentication.isAuthenticated());
+        assertEquals("testuser", authentication.getName());
+        assertTrue(authentication.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_USER")));
+
+        verify(jwtService).validateToken("valid-token");
+
+        verify(userDetailsService).loadUserByUsername("testuser");
+
+        verify(filterChain).doFilter(request, response);
+
+        verifyNoInteractions(authenticationEntryPoint);
 
     }
 
