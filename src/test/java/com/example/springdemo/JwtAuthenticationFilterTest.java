@@ -215,5 +215,36 @@ public class JwtAuthenticationFilterTest
         verifyNoInteractions(filterChain);
     }
 
+    // test case - disabled user account
+    @Test
+    void shouldRejectWhenUserIsDisabled() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer valid-token");
+        UserDetails disabledUser = User.builder()
+                .username("testuser")
+                .password("testpassword")
+                .roles("USER")
+                .disabled(true)
+                .build();
+        when(jwtService.validateToken("valid-token")).thenReturn(claims);
+
+        when(claims.getSubject()).thenReturn("testuser");
+
+        when(userDetailsService.loadUserByUsername("testuser")).thenReturn(disabledUser);
+
+        //Act
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        //Assert
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(authenticationEntryPoint).commence(eq(request), eq(response), any(BadCredentialsException.class));
+
+        verifyNoInteractions(filterChain);
+
+    }
+
+
 }
 
