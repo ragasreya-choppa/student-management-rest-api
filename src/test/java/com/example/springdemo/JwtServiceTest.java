@@ -43,7 +43,7 @@ public class JwtServiceTest {
                 .roles("USER")
                 .build();
 
-        signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(TEST_SECRET);
+        signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(TEST_SECRET));
 
     }
 
