@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -261,6 +262,27 @@ public class JwtAuthenticationFilterTest
     // the incoming token and account pass validation,
     // our filter should not unnecessarily replace the existing authentication object.
 
-    
+    @Test
+    void shouldNotOverwriteExistingAuthentication() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer valid-token");
+        Authentication existingAuthentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(existingAuthentication);
+
+        //Act
+        when(jwtService.validateToken("valid-token")).thenReturn(claims);
+        when(claims.getSubject()).thenReturn("testuser");
+        when(userDetailsService.loadUserByUsername("testuser")).thenReturn(userDetails);
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        //Assert
+        assertSame(existingAuthentication, SecurityContextHolder.getContext().getAuthentication());
+
+        verify(filterChain).doFilter(request, response);
+
+        verifyNoInteractions(authenticationEntryPoint);
+    }
+
 }
 
