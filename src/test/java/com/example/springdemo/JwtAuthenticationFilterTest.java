@@ -61,7 +61,7 @@ public class JwtAuthenticationFilterTest
     void setup()
     {
         SecurityContextHolder.clearContext();
-        JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtService, userDetailsService, authenticationEntryPoint);
+        this.jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtService, userDetailsService, authenticationEntryPoint);
 
         request = new MockHttpServletRequest();
         request.setMethod("/GET");
@@ -138,7 +138,7 @@ public class JwtAuthenticationFilterTest
 
         //Assert
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        assertNull(authentication);
+        assertNotNull(authentication);
         assertTrue(authentication.isAuthenticated());
         assertEquals("testuser", authentication.getName());
         assertTrue(authentication.getAuthorities().stream().anyMatch(authority-> authority.getAuthority().equals("ROLE_USER")));
@@ -162,7 +162,7 @@ public class JwtAuthenticationFilterTest
         //Arrange
         request.addHeader("Authorization", "Bearer invalid-token");
 
-        when(jwtService.validateToken("invaid-token")).thenThrow(new JwtException("Invalid token"));
+        when(jwtService.validateToken("invalid-token")).thenThrow(new JwtException("Invalid token"));
 
         //Act
         jwtAuthenticationFilter.doFilter(request, response, filterChain);
@@ -282,6 +282,28 @@ public class JwtAuthenticationFilterTest
         verify(filterChain).doFilter(request, response);
 
         verifyNoInteractions(authenticationEntryPoint);
+    }
+
+    // test case - skip JWT filter for Login endpoint
+//    When a client sends a POST request to /auth/login, JWT authentication filter should skip its token validation logic.
+//The user is attempting to obtain a token, so they are not required to already possess one.
+    @Test
+    void shouldSkipFilterForLoginEndpoint() throws Exception
+    {
+        request.setMethod("POST");
+        request.setRequestURI("/auth/login");
+        request.setServletPath("/auth/login");
+        request.addHeader("Authorization", "Bearer invalid-token");
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(filterChain).doFilter(request, response);
+        // debugging
+        System.out.println("HTTP METHOD: " + request.getMethod());
+        System.out.println("REQUEST URI: " + request.getRequestURI());
+        System.out.println("SERVLET PATH: " + request.getServletPath());
+        verifyNoInteractions(jwtService, userDetailsService, authenticationEntryPoint);
     }
 
 }
