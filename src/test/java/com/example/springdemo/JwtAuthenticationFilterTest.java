@@ -3,6 +3,7 @@ package com.example.springdemo;
 import com.example.springdemo.security.JwtAuthenticationFilter;
 import com.example.springdemo.service.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
@@ -15,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -165,5 +167,27 @@ public class JwtAuthenticationFilterTest
     }
 
 
+    // test case - Expired JWT token
+    @Test
+    void shouldRejectWhenTokenIsExpired() throws Exception
+    {
+        //Arrange
+        request.addHeader("Authorization", "Bearer expired-token");
+
+        ExpiredJwtException expiredException = mock(ExpiredJwtException.class);
+
+        //Act
+        when(jwtService.validateToken("expired-token")).thenThrow(expiredException);
+
+        jwtAuthenticationFilter.doFilter(request, response, filterChain);
+
+        //Assert
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        verify(authenticationEntryPoint).commence(eq(request), eq(response), any(BadCredentialsException.class));
+
+        verifyNoInteractions(filterChain, userDetailsService);
+
+    }
 }
 
