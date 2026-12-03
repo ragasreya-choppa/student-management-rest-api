@@ -1,6 +1,7 @@
 package com.example.springdemo;
 
 import com.example.springdemo.service.JwtService;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +51,22 @@ public class JwtServiceTest {
         assertEquals(3, token.split("\\.").length);
     }
 
-    
+    @Test
+    void shouldValidateToken()
+    {
+        String token = jwtService.generateToken(userDetails);
+
+        Claims claims = jwtService.validateToken(token);
+
+        assertEquals("testuser",claims.getSubject());
+        assertEquals(ISSUER, claims.getIssuer());
+        assertTrue(claims.getAudience().contains(AUDIENCE));
+        assertNotNull(claims.getIssuedAt());
+        assertNotNull(claims.getExpiration());
+
+        assertTrue(claims.getExpiration().after(claims.getIssuedAt()));
+
+    }
 
 
 
