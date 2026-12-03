@@ -129,9 +129,9 @@ public class JwtServiceTest {
     }
 
     @Test
-    void shouldRejectIncorrectUser()
+    void shouldRejectIncorrectAudience()
     {
-        String token = createToken("incorrect_issuer",AUDIENCE,signingKey);
+        String token = createToken(ISSUER, "incorrect-audience", signingKey);
 
         assertThrows(JwtException.class, ()-> jwtService.validateToken(token));
     }
