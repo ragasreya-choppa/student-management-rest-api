@@ -2,7 +2,9 @@ package com.example.springdemo;
 
 import com.example.springdemo.service.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
+import java.util.Date;
 
 public class JwtServiceTest {
     private static final String TEST_SECRET = "VGhpcy1pcy1hLXRlc3Qta2V5LW5vdC1mb3ItcHJvZC0=";
@@ -75,7 +79,26 @@ public class JwtServiceTest {
         assertThrows(JwtException.class,()-> jwtService.validateToken("invalid-token"));
     }
 
-    
+    @Test
+    void shouldExpiredToken()
+    {
+        Instant now = Instant.now();
+
+        String expiredToken = Jwts.builder()
+                .subject("testuser")
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
+                .issuedAt(Date.from(now.minusSeconds(120)))
+                .expiration(Date.from(now.minusSeconds(60)))
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+
+
+        assertThrows(ExpiredJwtException.class, ()-> jwtService.validateToken(expiredToken));
+
+    }
+
+
 
 
 
