@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import com.example.springdemo.entity.StudentProfile;
+import com.example.springdemo.entity.Course;
 
 @Entity
 @Table(name = "spring_students")
@@ -29,6 +30,11 @@ public class Student
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_id", unique = true)
     private StudentProfile studentProfile;
+
+    // Many-to-One Relationship
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
 
     // No-argument constructor
     @JsonCreator
@@ -72,6 +78,11 @@ public class Student
         return studentProfile;
     }
 
+    public Course getCourse()
+    {
+        return course;
+    }
+
     // Setters
     public void setStudentId(int studentId)
     {
@@ -91,5 +102,10 @@ public class Student
     public void setStudentProfile(StudentProfile studentProfile)
     {
         this.studentProfile = studentProfile;
+    }
+
+    public void setCourse(Course course)
+    {
+        this.course = course;
     }
 }
