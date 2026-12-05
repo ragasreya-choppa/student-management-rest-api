@@ -89,7 +89,7 @@ public StudentResponseDTO getStudentById(int id)
     public StudentResponseDTO createStudent(StudentRequestDTO requestDTO)
     {
         Student student = studentMapper.toEntity(requestDTO);
-        System.out.println("Saving Student to Database!");
+        logger.info("Saving Student to Database!");
         Student savedStudent = studentRepository.save(student);
         logger.info("Student Saved Successfully with ID: {}", savedStudent.getStudentId());
         StudentResponseDTO responseDTO = studentMapper.toResponseDTO(savedStudent);
@@ -130,8 +130,8 @@ public StudentResponseDTO getStudentById(int id)
 
     public void deleteStudent(int id) {
 
-        boolean deleted = studentRepository.existsById(id);
-        if(!deleted){
+        boolean exists = studentRepository.existsById(id);
+        if(!exists){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student Not Found!");
         }
         studentRepository.deleteById(id);
