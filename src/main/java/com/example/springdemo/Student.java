@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "spring_students")
@@ -17,11 +18,15 @@ public class Student
     @Column(name = "student_id")
     private Integer studentId;
 
-    @NotBlank
+    @NotBlank(message = "Student name is required")
     @Column(name="student_name")
+    @Size(max = 100, message = "Student name must not exceed 100 characters")
     private String studentName;
-    @NotBlank
+
+
+    @NotBlank(message = "Student course is required")
     @Column(name = "student_course")
+    @Size(max = 100, message = "Student course must not exceed 100 characters")
     private String studentCourse;
 
     public Student(int studentId, String studentName, String studentCourse)
