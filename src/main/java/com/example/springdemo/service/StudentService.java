@@ -2,6 +2,9 @@ package com.example.springdemo.service;
 
 import com.example.springdemo.Student;
 import com.example.springdemo.StudentNotFoundException;
+import com.example.springdemo.dto.StudentRequestDTO;
+import com.example.springdemo.dto.StudentResponseDTO;
+import com.example.springdemo.mapper.StudentMapper;
 import com.example.springdemo.repository.StudentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,10 +19,21 @@ public class StudentService
 {
     private static final Logger logger = LoggerFactory.getLogger(StudentService.class);
     private final StudentRepository studentRepository;
+    private final StudentMapper studentMapper;
 
-    public StudentService(StudentRepository studentRepository)
+//    public StudentService(StudentRepository studentRepository)
+//    {
+//        this.studentRepository = studentRepository;
+//    }
+//    public StudentService(StudentMapper studentMapper)
+//    {
+//        this.studentMapper = studentMapper;
+//    }
+
+    public StudentService(StudentRepository studentRepository, StudentMapper studentMapper)
     {
         this.studentRepository = studentRepository;
+        this.studentMapper = studentMapper;
     }
 
     public List<Student> getAllStudents()
@@ -37,13 +51,21 @@ public class StudentService
         });
     }
 
+//    before creating Mapper and DTO's
+//    public Student createStudent(Student student)
+//    {
+//        logger.info("Saving Student to DataBase!");
+//        Student savedStudent = studentRepository.save(student);
+//        logger.info("Student Saved SuccessFully with ID: {}", savedStudent.getStudentId());
+//        return savedStudent;
+//    }
 
-    public Student createStudent(Student student)
+    public StudentResponseDTO createStudent(StudentRequestDTO requestDTO)
     {
-        logger.info("Saving Student to DataBase!");
+        Student student = studentMapper.toEntity(requestDTO);
         Student savedStudent = studentRepository.save(student);
-        logger.info("Student Saved SuccessFully with ID: {}", savedStudent.getStudentId());
-        return savedStudent;
+        StudentResponseDTO responseDTO = studentMapper.toResponseDTO(savedStudent);
+        return responseDTO;
     }
 
 
