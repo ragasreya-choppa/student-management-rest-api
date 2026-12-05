@@ -50,15 +50,32 @@ public class StudentService
         return responseDTOs;
     }
 
-    public Student getStudentById(int id)
-    {
-        logger.debug("Searching for student with ID: {}",id);
-        Optional<Student> optionalStudent = studentRepository.findById(id);
-        return optionalStudent.orElseThrow(() -> {
-            logger.warn("Student not found with ID: {}",id);
-            return new StudentNotFoundException("Student Not Found!");
-        });
-    }
+// before DTO's and Mapper
+//    public Student getStudentById(int id)
+//    {
+//        logger.debug("Searching for student with ID: {}",id);
+//        Optional<Student> optionalStudent = studentRepository.findById(id);
+//        return optionalStudent.orElseThrow(() -> {
+//            logger.warn("Student not found with ID: {}",id);
+//            return new StudentNotFoundException("Student Not Found!");
+//        });
+//    }
+public StudentResponseDTO getStudentById(int id)
+{
+    logger.debug("Searching for student with ID: {}", id);
+
+    Optional<Student> optionalStudent = studentRepository.findById(id);
+
+    Student student = optionalStudent.orElseThrow(() -> {
+        logger.warn("Student not found with ID: {}", id);
+        return new StudentNotFoundException("Student Not Found!");
+    });
+
+    StudentResponseDTO responseDTO = studentMapper.toResponseDTO(student);
+
+    return responseDTO;
+}
+
 
 //    before creating Mapper and DTO's
 //    public Student createStudent(Student student)
