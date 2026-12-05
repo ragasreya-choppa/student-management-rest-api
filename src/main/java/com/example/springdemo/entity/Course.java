@@ -1,6 +1,9 @@
 package com.example.springdemo.entity;
 
 import jakarta.persistence.*;
+import com.example.springdemo.Student;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "courses")
@@ -15,6 +18,9 @@ public class Course
 
     private Integer durationInMonths;
 
+    @OneToMany(mappedBy = "course")
+    private List<Student> students = new ArrayList<>();
+
     public Course()
     {
     }
@@ -26,6 +32,8 @@ public class Course
         this.durationInMonths = durationInMonths;
     }
 
+
+    // getters
     public Integer getCourseId()
     {
         return courseId;
@@ -41,6 +49,13 @@ public class Course
         return durationInMonths;
     }
 
+    public List<Student> getStudents()
+    {
+        return students;
+    }
+
+
+    //setters
     public void setCourseName(String courseName)
     {
         this.courseName = courseName;
