@@ -26,11 +26,11 @@ public class StudentRequestDTO {
         return studentCourse;
     }
 
-    public void setStudentName()
+    public void setStudentName(String studentName)
     {
         this.studentName = studentName;
     }
-    public void setStudentCourse()
+    public void setStudentCourse(String studentCourse)
     {
         this.studentCourse = studentCourse;
     }

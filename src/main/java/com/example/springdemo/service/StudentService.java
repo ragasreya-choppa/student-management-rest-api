@@ -96,17 +96,36 @@ public StudentResponseDTO getStudentById(int id)
         return responseDTO;
     }
 
+//    Before DTO's and Mapper
+//    public Student updateStudent(int id, Student updatedStudent)
+//    {
+//        Student student = studentRepository.findById(id).orElse(null);
+//        if(student == null) {
+//            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student Not Found!");
+//        }
+//
+//        student.setStudentName(updatedStudent.getStudentName());
+//        student.setStudentCourse(updatedStudent.getStudentCourse());
+//        return studentRepository.save(student);
+//    }
 
-    public Student updateStudent(int id, Student updatedStudent)
+    public StudentResponseDTO updateStudent(int id, StudentRequestDTO requestDTO)
     {
         Student student = studentRepository.findById(id).orElse(null);
-        if(student == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student Not Found!");
+
+        if(student == null)
+        {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Student Not Found!");
         }
 
-        student.setStudentName(updatedStudent.getStudentName());
-        student.setStudentCourse(updatedStudent.getStudentCourse());
-        return studentRepository.save(student);
+        studentMapper.updateEntity(student, requestDTO);
+
+        Student updatedStudent = studentRepository.save(student);
+
+        StudentResponseDTO responseDTO = studentMapper.toResponseDTO(updatedStudent);
+
+        return responseDTO;
     }
 
     public void deleteStudent(int id) {
