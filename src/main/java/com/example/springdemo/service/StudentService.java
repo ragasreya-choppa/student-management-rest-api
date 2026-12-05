@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,24 +22,32 @@ public class StudentService
     private final StudentRepository studentRepository;
     private final StudentMapper studentMapper;
 
-//    public StudentService(StudentRepository studentRepository)
-//    {
-//        this.studentRepository = studentRepository;
-//    }
-//    public StudentService(StudentMapper studentMapper)
-//    {
-//        this.studentMapper = studentMapper;
-//    }
-
     public StudentService(StudentRepository studentRepository, StudentMapper studentMapper)
     {
         this.studentRepository = studentRepository;
         this.studentMapper = studentMapper;
     }
+// before DTO's and Mapper
+//    public List<Student> getAllStudents()
+//    {
+//        return studentRepository.findAll();
+//    }
 
-    public List<Student> getAllStudents()
+    public List<StudentResponseDTO> getAllStudents()
     {
-        return studentRepository.findAll();
+        List<Student> students = studentRepository.findAll();
+
+        List<StudentResponseDTO> responseDTOs = new ArrayList<>();
+
+        for(Student student : students)
+        {
+            StudentResponseDTO responseDTO =
+                    studentMapper.toResponseDTO(student);
+
+            responseDTOs.add(responseDTO);
+        }
+
+        return responseDTOs;
     }
 
     public Student getStudentById(int id)
@@ -63,7 +72,9 @@ public class StudentService
     public StudentResponseDTO createStudent(StudentRequestDTO requestDTO)
     {
         Student student = studentMapper.toEntity(requestDTO);
+        System.out.println("Saving Student to Database!");
         Student savedStudent = studentRepository.save(student);
+        logger.info("Student Saved Successfully with ID: {}", savedStudent.getStudentId());
         StudentResponseDTO responseDTO = studentMapper.toResponseDTO(savedStudent);
         return responseDTO;
     }
