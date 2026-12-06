@@ -65,4 +65,23 @@ public class Course
     {
         this.durationInMonths = durationInMonths;
     }
+
+    //methods
+    public void addStudent(Student student)
+    {
+        if (!students.contains(student))
+        {
+            students.add(student);
+        }
+
+        student.setCourse(this);
+    }
+
+    public void removeStudent(Student student)
+    {
+        if (students.remove(student))
+        {
+            student.setCourse(null);
+        }
+    }
 }
