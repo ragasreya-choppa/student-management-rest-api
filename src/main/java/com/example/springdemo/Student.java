@@ -6,6 +6,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import com.example.springdemo.entity.StudentProfile;
 import com.example.springdemo.entity.Course;
+import com.example.springdemo.entity.Club;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "spring_students")
@@ -35,6 +38,14 @@ public class Student
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "course_id")
     private Course course;
+
+    // Many-to-Many Relationship
+    @ManyToMany
+    @JoinTable(name = "student_clubs",
+            joinColumns = @JoinColumn(name = "student_id"),
+            inverseJoinColumns = @JoinColumn(name = "club_id")
+    )
+    private Set<Club> clubs = new HashSet<>();
 
     // No-argument constructor
     @JsonCreator
@@ -83,6 +94,11 @@ public class Student
         return course;
     }
 
+    public Set<Club> getClubs()
+    {
+        return clubs;
+    }
+
     // Setters
     public void setStudentId(int studentId)
     {
@@ -107,5 +123,18 @@ public class Student
     public void setCourse(Course course)
     {
         this.course = course;
+    }
+
+    // Helper Methods
+    public void addClub(Club club)
+    {
+        clubs.add(club);
+        club.getStudents().add(this);
+    }
+
+    public void removeClub(Club club)
+    {
+        clubs.remove(club);
+        club.getStudents().remove(this);
     }
 }
