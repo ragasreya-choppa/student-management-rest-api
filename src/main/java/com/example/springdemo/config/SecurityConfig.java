@@ -22,6 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.servlet.DispatcherType;
 
 import java.util.List;
 
@@ -65,7 +66,9 @@ public class SecurityConfig {
                 .exceptionHandling(exception-> exception.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
 
 
-                .authorizeHttpRequests(auth->auth.requestMatchers(HttpMethod.POST,"/auth/login").permitAll()
+                .authorizeHttpRequests(auth->auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST,"/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET,"/students","/students/*").permitAll()
 
                         .requestMatchers(HttpMethod.POST,"/students").hasRole("ADMIN")

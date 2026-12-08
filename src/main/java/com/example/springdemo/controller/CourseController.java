@@ -21,7 +21,7 @@ public class CourseController {
     }
 
     //Create a course
-    @PutMapping("/courses")
+    @PostMapping("/courses")
     public ResponseEntity<CourseResponseDTO> createCourse(@Valid @RequestBody CourseRequestDTO courseRequestDTO)
     {
         CourseResponseDTO responseDTO = courseService.createCourse(courseRequestDTO);
