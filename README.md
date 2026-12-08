@@ -1,279 +1,190 @@
 # Student Management REST API
 
-A RESTful backend application built using **Java, Spring Boot, Spring Data JPA, and PostgreSQL** to manage student records.
-
-This project demonstrates backend development concepts including REST API design, CRUD operations, layered architecture, database integration, input validation, exception handling, and automated testing.
+A Java 21 and Spring Boot backend for managing student records in PostgreSQL. Anyone can browse student records through the API. Creating, updating, and deleting records requires an authenticated administrator.
 
 ## Features
 
-- **CRUD Operations:** Create, retrieve, update, and delete student records through REST endpoints.
-- **PostgreSQL Integration:** Persist student information using Spring Data JPA.
-- **Layered Architecture:** Separate HTTP request handling, business logic, and database access.
-- **Input Validation:** Validate required student fields using Jakarta Bean Validation.
-- **Exception Handling:** Handle application errors, including requests for nonexistent students.
-- **HTTP Status Codes:** Return appropriate responses for API operations.
-- **Automated Testing:** Implement controller, service, and integration tests using JUnit, Mockito, and MockMvc.
+- Five REST endpoints for listing, retrieving, creating, updating, and deleting students.
+- PostgreSQL persistence through Spring Data JPA and Hibernate.
+- Stateless authentication with signed JWT access tokens, BCrypt password verification, and role-based access to write endpoints.
+- Jakarta Bean Validation for student and login requests, with HTTP 400 for validation failures and HTTP 404 for missing students.
+- Controller, service, security, and PostgreSQL integration tests.
 
-## Tech Stack
+## Tech stack
 
 | Technology | Purpose |
-|---|---|
-| Java 21 | Backend programming language |
-| Spring Boot | Application framework |
-| Spring Web MVC | REST API development |
-| Spring Data JPA | Database persistence |
-| PostgreSQL | Relational database |
-| Hibernate | JPA implementation |
-| Jakarta Bean Validation | Input validation |
-| Maven | Build and dependency management |
-| JUnit 5 | Automated testing |
-| Mockito | Mocking dependencies |
-| MockMvc | Testing HTTP endpoints |
-| Git & GitHub | Version control |
+| --- | --- |
+| Java 21, Spring Boot 4.1.2, Spring Web MVC | Application and HTTP API |
+| Spring Data JPA, Hibernate, PostgreSQL JDBC driver | Relational persistence |
+| Spring Security, BCrypt, JJWT 0.12.6 | Authentication, password verification, and token signing and validation |
+| Jakarta Bean Validation | Request validation |
+| Maven Wrapper | Build, dependency management, and test execution |
+| JUnit, Mockito, MockMvc, Spring Security Test | Unit, web, and integration testing |
 
-## Application Architecture
+## Application architecture
 
-The application follows a layered structure:
+| Layer | Responsibilities |
+| --- | --- |
+| Controllers | `StudentController` exposes student CRUD. `AuthController` handles login and returns current-user details. |
+| Services and security | `StudentService` implements student operations. `CustomUserDetailsService` loads accounts. `JwtService` issues and validates tokens. `JwtAuthenticationFilter` establishes the request's security context. |
+| Repositories | `StudentRepository` and `UserRepository` access PostgreSQL through Spring Data JPA. |
+| Entities and DTOs | `Student` and `AppUser` map to separate tables. `LoginRequest` and `LoginResponse` define the login contract. Student endpoints bind and return the `Student` entity directly. |
 
-```text
-Client (Postman / HTTP Client)
-            |
-            v
-   StudentController
-     REST Endpoints
-            |
-            v
-     StudentService
-     Business Logic
-            |
-            v
-    StudentRepository
-      Spring Data JPA
-            |
-            v
-      PostgreSQL
-```
+## REST API endpoints
 
-**StudentController:** Receives HTTP requests and returns API responses.
+| Method | Path | Access | Success |
+| --- | --- | --- | --- |
+| GET | `/students` | Public | `200 OK` with a list of students |
+| GET | `/students/{id}` | Public | `200 OK` with one student |
+| POST | `/students` | Admin bearer token | `201 Created` with the saved student |
+| PUT | `/students/{id}` | Admin bearer token | `200 OK` with the updated student |
+| DELETE | `/students/{id}` | Admin bearer token | `204 No Content` |
+| POST | `/auth/login` | Public | `200 OK` with `accessToken`, `tokenType`, and `expiresIn` in seconds |
+| GET | `/auth/me` | Authenticated bearer token | `200 OK` with `username`, `authenticated`, and `authorities` |
 
-**StudentService:** Implements business logic for student operations.
+The create and update requests require nonblank `studentName` and `studentCourse` values of up to 100 characters each. Omit `studentId` when creating a student. Use the path ID for updates. Login requires a nonblank `username` and `password`. Failed authentication returns `401 Unauthorized`. An authenticated user without the admin role receives `403 Forbidden` on student writes.
 
-**StudentRepository:** Handles database access using Spring Data JPA.
+## Authentication
 
-**Student:** JPA entity representing a student record.
+1. Send a username and password to `POST /auth/login`. Spring Security looks up the account in PostgreSQL and checks its BCrypt password hash.
+2. Send the returned token in the `Authorization: Bearer <accessToken>` header on protected requests. Tokens expire after 15 minutes with the default configuration.
+3. The filter checks the HS256 signature, issuer, audience, subject, and expiration, then reloads the account and its authorities from the database. The database role `ADMIN` becomes the Spring Security authority `ROLE_ADMIN`.
 
-**GlobalExceptionHandler:** Centralizes handling of application exceptions.
+## Database integration
 
-## REST API Endpoints
+| Table | Contents |
+| --- | --- |
+| `spring_students` | Generated student ID, name, and course |
+| `app_users` | Generated account ID, unique username, BCrypt password hash, role, and enabled flag |
 
-Base URL: `http://localhost:9090`
+The entities have no JPA relationship mapping. Hibernate schema generation is disabled. The repository's [DDL](src/docs/ddl/student-management-ddl.sql) contains the student table and legacy SQL for a separate `students` table. The [DML](src/docs/dml/student-management-dml.sql) contains sample data. The setup below uses only the tables referenced by the application.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/students` | Retrieve all students |
-| GET | `/students/{id}` | Retrieve a student by ID |
-| POST | `/students` | Create a new student |
-| PUT | `/students/{id}` | Update an existing student |
-| DELETE | `/students/{id}` | Delete a student |
+## Getting started
 
-An additional `GET /student` endpoint returns a sample student object for demonstration purposes.
+Use JDK 21, a local PostgreSQL server, Git, and a terminal. The repo includes a Maven Wrapper. Use `mvnw.cmd` on Windows.
 
-### Example — Create a Student
-
-**Request**
-
-```http
-POST /students
-Content-Type: application/json
-```
-
-```json
-{
-  "studentName": "Sreya",
-  "studentCourse": "Computer Science"
-}
-```
-
-**Example successful response — HTTP 201 Created**
-
-```json
-{
-  "studentId": 1,
-  "studentName": "Sreya",
-  "studentCourse": "Computer Science"
-}
-```
-
-The database generates the student ID.
-
-## Database Integration
-
-The application uses PostgreSQL for persistent storage.
-
-The `Student` entity maps to the `spring_students` table and contains:
-
-| Field | Description |
-|---|---|
-| studentId | Primary key, auto-generated |
-| studentName | Student name, required |
-| studentCourse | Student course, required |
-
-JPA annotations such as `@Entity`, `@Table`, `@Id`, `@GeneratedValue`, and `@Column` define the entity mapping.
-
-Database scripts are available under `src/docs/ddl/` and `src/docs/dml/`.
-
-## Getting Started
-
-### Prerequisites
-
-- JDK 21
-- PostgreSQL
-- Git
-- A Java IDE or terminal
-
-### 1. Clone the Repository
+### 1. Create the database schema
 
 ```bash
 git clone https://github.com/ragasreya-choppa/student-management-rest-api.git
 cd student-management-rest-api
+createdb -h localhost -U postgres student_management
+psql -h localhost -U postgres -d student_management -v ON_ERROR_STOP=1
 ```
 
-### 2. Configure PostgreSQL
+In `psql`, create the two tables. The archive includes no DDL for `app_users`, so its definition below follows the `AppUser` entity mapping.
 
-Create a PostgreSQL database named:
+```sql
+CREATE TABLE IF NOT EXISTS spring_students (
+    student_id integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    student_name varchar(255),
+    student_course varchar(255)
+);
 
-```text
-student_management
+CREATE TABLE IF NOT EXISTS app_users (
+    id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    username varchar(50) NOT NULL UNIQUE,
+    password_hash varchar(255) NOT NULL,
+    role varchar(20) NOT NULL,
+    enabled boolean NOT NULL DEFAULT true
+);
 ```
 
-Use the schema provided in:
+### 2. Provision a local admin account
 
-```text
-src/docs/ddl/student-management-ddl.sql
+The development seeder is commented out. Public reads work with an empty account table. To try login and student writes locally, run the following in the same `psql` session. This example uses PostgreSQL's `pgcrypto` extension to generate a BCrypt hash. Run it once with a fresh local-only password and exit the session when done.
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+\prompt 'Choose a local demo admin password: ' demo_password
+INSERT INTO app_users (username, password_hash, role, enabled)
+VALUES ('demo-admin', crypt(:'demo_password', gen_salt('bf', 10)), 'ADMIN', true);
+\unset demo_password
+\q
 ```
 
-The application uses an existing database schema rather than automatically generating tables.
+### 3. Configure and run
 
-### 3. Configure Database Credentials
-
-The main `application.properties` uses:
-
-```properties
-server.port=9090
-
-spring.datasource.url=jdbc:postgresql://localhost:5432/student_management
-spring.datasource.username=postgres
-spring.datasource.password=${DB_PASSWORD}
-
-spring.jpa.hibernate.ddl-auto=none
-```
-
-Set the `DB_PASSWORD` environment variable to your local PostgreSQL password.
-
-On macOS or Linux:
+The default connection is `jdbc:postgresql://localhost:5432/student_management` as `postgres`. Set `DB_PASSWORD` to the local database password and generate a Base64-encoded signing key. Keep both values outside Git.
 
 ```bash
-export DB_PASSWORD="your_local_database_password"
-```
-
-Use your actual local database credentials. Do not commit passwords to Git.
-
-### 4. Run the Application
-
-```bash
+export DB_PASSWORD='your_local_postgresql_password'
+export JWT_SECRET="$(openssl rand -base64 32)"
 ./mvnw spring-boot:run
 ```
 
-Once the application starts, access the endpoints through Postman or another HTTP client.
+Override the database URL or username through `SPRING_DATASOURCE_URL` or `SPRING_DATASOURCE_USERNAME` if needed. The default port is `9090`. Set `APP_CORS_ALLOWED_ORIGIN` if a browser client runs on a different origin from the default `http://localhost:5173`.
 
-Example:
+### 4. Try the API
+
+```bash
+curl http://localhost:9090/students
+```
+
+Send the following requests in Postman or another HTTP client. Replace the example password with your local demo admin password, then copy the returned `accessToken`.
 
 ```http
-GET http://localhost:9090/students
+POST http://localhost:9090/auth/login
+Content-Type: application/json
+
+{
+  "username": "demo-admin",
+  "password": "<your-local-demo-password>"
+}
 ```
+
+```http
+POST http://localhost:9090/students
+Content-Type: application/json
+Authorization: Bearer <accessToken>
+
+{
+  "studentName": "Alex Morgan",
+  "studentCourse": "Computer Science"
+}
+```
+
+Use the returned `studentId` with `GET /students/{id}` to retrieve the record, or call `GET /auth/me` with the same bearer token to check the authenticated account.
 
 ## Testing
 
-Automated tests are included to verify the application's functionality.
+| Coverage | What the tests exercise |
+| --- | --- |
+| Student controller | Standalone MockMvc with a mocked service covers CRUD responses, request validation, and missing records. |
+| Student service | JUnit and Mockito cover persistence interactions and missing-student behavior. |
+| PostgreSQL integration | Spring Boot and MockMvc cover student persistence, validation, and missing records. Write requests use Spring Security Test to supply an admin identity. |
+| Security components | Unit tests cover BCrypt matching and salting, account lookup and disabled status, JWT generation and rejection cases, and bearer-filter behavior. |
 
-### Controller Testing
-
-Uses MockMvc to test HTTP requests and responses.
-
-### Service Testing
-
-Uses JUnit and Mockito to verify business logic and mock dependencies.
-
-### Integration Testing
-
-Uses Spring Boot's testing support, MockMvc, and a PostgreSQL test database to validate the interaction between application layers.
-
-The integration tests cover scenarios including:
-
-- Retrieving student records
-- Creating new students
-- Updating existing students
-- Deleting students
-- Rejecting blank student names and courses
-- Handling requests involving nonexistent student IDs
-
-### Run Tests
-
-Create a separate PostgreSQL database:
-
-```text
-student_management_test
-```
-
-Apply the required database schema and ensure `DB_PASSWORD` is configured.
-
-Then run:
+Run the tests that require no database with:
 
 ```bash
+./mvnw -Dtest=StudentControllerTest,StudentServiceTest,BCryptPasswordEncoderTest,CustomUserDetailsServiceTest,JwtServiceTest,JwtAuthenticationFilterTest test
+```
+
+For the full suite, create `student_management_test` on local PostgreSQL, run the two table definitions from the setup section there, and set `DB_PASSWORD`. The Spring Boot context and integration tests use the `test` profile. The write tests supply a mock admin, so this database needs no demo account.
+
+```bash
+createdb -h localhost -U postgres student_management_test
+# Apply the schema to student_management_test before running the suite.
 ./mvnw clean test
 ```
 
-The integration tests use the `test` Spring profile and the configuration in `src/test/resources/application-test.properties`.
+## Key concepts practiced
 
-## Key Concepts Practiced
+REST endpoint design, dependency injection, JPA entity mapping, request validation, HTTP error handling, role-based authorization, and automated testing at multiple application layers.
 
-Through this project, I gained hands-on experience with:
+## Future improvements
 
-- Building RESTful APIs using Spring Boot
-- Applying HTTP methods and status codes
-- Implementing layered backend architecture
-- Using dependency injection
-- Mapping Java objects to relational tables using JPA
-- Performing database operations with Spring Data JPA
-- Implementing input validation and exception handling
-- Writing unit tests using JUnit and Mockito
-- Testing REST endpoints using MockMvc
-- Performing integration tests with PostgreSQL
-- Using Git commits to track development progress
+- Add pagination and sorting to the student list.
+- Introduce student request and response DTOs.
+- Add versioned database migrations and HTTP tests that exercise login followed by a JWT-authenticated write.
+- Document the API with OpenAPI and automate builds and tests with GitHub Actions.
+- Standardize API error responses.
 
-## Future Improvements
+## Development history
 
-- Add pagination and sorting for student records
-- Introduce DTOs to separate API requests from persistence entities
-- Generate API documentation using OpenAPI/Swagger
-- Add API authentication and authorization
-- Configure GitHub Actions for automated builds and testing
-- Improve API error response consistency
-
-## Development History
-
-This project was developed incrementally while learning Java backend development.
-
-The Git commit history documents the implementation of REST endpoints, database integration, validation, exception handling, unit tests, and integration tests.
-
-The repository preserves this development history to demonstrate the progression of the project.
+I built this project incrementally while learning Java backend development. It began with student CRUD and PostgreSQL persistence, then expanded to validation, exception handling, automated tests, and database-backed authentication and authorization.
 
 ## Author
 
-**Sreya**
-
-Computer Science Graduate | Aspiring Java Backend Developer
-
-GitHub: [ragasreya-choppa](https://github.com/ragasreya-choppa)
-
-Project Repository: [student-management-rest-api](https://github.com/ragasreya-choppa/student-management-rest-api)
+**Raga Sreya** · Computer Science graduate and aspiring Java backend developer. [GitHub profile](https://github.com/ragasreya-choppa)
