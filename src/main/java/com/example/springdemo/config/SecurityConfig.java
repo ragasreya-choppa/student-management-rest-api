@@ -76,6 +76,14 @@ public class SecurityConfig {
 
                         .requestMatchers("/auth/me").authenticated()
 
+                        // Course API - Public endpoints
+                        .requestMatchers(HttpMethod.GET, "/courses").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/students/*/course").permitAll()
+
+                        // Course APIT - ADMIN endpoints
+                        .requestMatchers(HttpMethod.POST, "/courses").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/students/*/course/*").hasRole("ADMIN")
+
                         .anyRequest().denyAll()
                 )
 
