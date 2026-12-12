@@ -76,6 +76,12 @@ public class SecurityConfig {
 
                         .requestMatchers("/auth/me").authenticated()
 
+                        // Actuator health endpoints
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+
+                        //Actuator Administrative endpoints
+                        .requestMatchers(HttpMethod.GET, "/actuator/info", "/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN")
+
                         .anyRequest().denyAll()
                 )
 
