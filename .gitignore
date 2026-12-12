@@ -32,3 +32,12 @@ build/
 ### VS Code ###
 .vscode/
 .DS_Store
+
+### Environment Variables and Secrets ###
+.env
+.env.*
+!.env.example
+
+### Application Logs ###
+*.log
+logs/
