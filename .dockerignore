@@ -1,0 +1,28 @@
+# Git files
+.git
+
+# IDE files
+.idea/
+*.iml
+
+# macOS files
+.DS_Store
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Application logs
+logs/
+*.log
+
+# Source code and Maven files
+src/
+.mvn/
+mvnw
+mvnw.cmd
+pom.xml
+
+# Build artifacts except the executable JAR
+target/*
+!target/springdemo-0.0.1-SNAPSHOT.jar
