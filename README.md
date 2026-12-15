@@ -188,3 +188,82 @@ I built this project incrementally while learning Java backend development. It b
 ## Author
 
 **Raga Sreya** · Computer Science graduate and aspiring Java backend developer. [GitHub profile](https://github.com/ragasreya-choppa)
+
+## Running the Application with Docker Compose
+
+The application supports containerized deployment using Docker and Docker Compose.
+
+### Architecture
+
+- **Spring Boot:** REST API, business logic, authentication and authorization.
+- **PostgreSQL 18:** Relational database.
+- **Docker Compose Network:** Internal service-to-service communication.
+- **Docker Named Volume:** Persistent PostgreSQL storage.
+- **Health Checks:** Database availability and application readiness verification.
+
+### Prerequisites
+
+- Java 21
+- Docker and Docker Compose
+
+### 1. Configure Environment Variables
+
+Set the following environment variables before starting the application:
+
+| Variable | Description |
+|---|---|
+| `COMPOSE_DB_PASSWORD` | PostgreSQL container password |
+| `JWT_SECRET` | Secret used for JWT signing and validation |
+
+Refer to `.env.example` for the configuration template.
+
+Never commit actual credentials or secrets to version control.
+
+### 2. Build the Application and Docker Image
+
+```bash
+./mvnw clean package -DskipTests
+docker build -t student-management-api:1.0 .
+```
+
+Tests are skipped during this packaging step because integration tests require a separately configured test database.
+
+### 3. Start the Application
+
+```bash
+docker compose up -d
+```
+
+Docker Compose starts PostgreSQL, waits for its health check to pass and then starts the Spring Boot application.
+
+### 4. Access the Application
+
+| Endpoint | URL |
+|---|---|
+| REST API | http://localhost:8080/students |
+| Application health | http://localhost:8080/actuator/health |
+| Application readiness | http://localhost:8080/actuator/health/readiness |
+| Authentication | http://localhost:8080/auth/login |
+
+### 5. Database Initialization and Persistence
+
+- Required database tables are automatically created using `database/init.sql` during initial database setup.
+- PostgreSQL data is stored in a Docker named volume.
+- Database records are preserved when containers are removed and recreated.
+- Application user accounts must be provisioned separately with BCrypt-hashed passwords before using JWT authentication.
+- PostgreSQL is accessible to the backend through the internal Docker network without publishing its database port to the host.
+
+### 6. Useful Docker Compose Commands
+
+```bash
+# View running services
+docker compose ps
+
+# View application logs
+docker compose logs -f backend
+
+# Stop and remove containers while retaining database data
+docker compose down
+```
+
+**Warning:** Running `docker compose down -v` removes the associated named volume and its database data.
