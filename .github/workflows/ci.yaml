@@ -1,0 +1,20 @@
+name: Student Management CI
+
+on:
+  push:
+    branches:
+      - feature/cloud-deployment
+
+jobs:
+  environment-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display welcome message
+        run: echo "Hello from GitHub Actions!"
+
+      - name: Check runner environment
+        run: |
+          pwd
+          java -version
+          docker --version
