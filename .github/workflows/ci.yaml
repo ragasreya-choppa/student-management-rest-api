@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build-and-test:
@@ -57,3 +58,31 @@ jobs:
         env:
           DB_PASSWORD: ci_test_password
         run: ./mvnw -B clean verify
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Set up Docker Buildx
+        run: |
+          docker buildx create --name ci-builder --driver docker-container --use
+          docker buildx inspect --bootstrap
+
+      - name: Configure image metadata
+        run: |
+          echo "IMAGE_NAME=ghcr.io/ragasreya-choppa/student-management-api" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Build and publish Docker image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --tag "$IMAGE_NAME:latest" \
+            --tag "$IMAGE_NAME:$IMAGE_TAG" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --push .
