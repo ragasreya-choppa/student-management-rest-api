@@ -267,3 +267,46 @@ docker compose down
 ```
 
 **Warning:** Running `docker compose down -v` removes the associated named volume and its database data.
+
+## Continuous Integration (CI)
+
+The project uses GitHub Actions to automate application builds, testing, Docker image creation, and publishing to GitHub Container Registry (GHCR).
+
+### CI Pipeline
+
+The workflow is defined in `.github/workflows/ci.yaml` and is triggered by pushes to the `feature/cloud-deployment` branch.
+
+The pipeline performs the following operations:
+
+1. Checks out the source code.
+2. Configures Java 21 and Maven dependency caching.
+3. Starts a PostgreSQL service container for integration testing.
+4. Initializes the database schema.
+5. Builds the application and executes automated tests using Maven.
+6. Authenticates with GHCR using the GitHub-provided `GITHUB_TOKEN`.
+7. Configures Docker Buildx.
+8. Builds a Linux AMD64 Docker image using the successfully tested executable JAR.
+9. Publishes the image to GHCR with `latest` and Git commit-based tags.
+
+Docker images are published only when the preceding build and automated tests succeed.
+
+### Container Registry
+
+Published images are available at:
+
+`ghcr.io/ragasreya-choppa/student-management-api`
+
+Pull the latest published image:
+
+```bash
+docker pull ghcr.io/ragasreya-choppa/student-management-api:latest
+```
+
+Image tagging strategy:
+
+- `latest`: References the most recently published image.
+- `sha-<commit-sha>`: Identifies the source commit associated with a build for version traceability and rollback support.
+
+The CI pipeline uses an isolated test database and does not require production application credentials.
+
+Cloud deployment is not yet automated.
