@@ -1,9 +1,13 @@
-name: Student Management CI
+name: Student Management CI/CD
 
 on:
   push:
     branches:
       - feature/cloud-deployment
+
+concurrency:
+  group: student-management-cloud-deployment
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -86,3 +90,74 @@ jobs:
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             --push .
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Initialize Deployment
+        run: echo "Starting Azure deployment"
+
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Configure deployment image metadata
+        run: |
+          echo "IMAGE_NAME=ghcr.io/ragasreya-choppa/student-management-api" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Deploy Docker image to Azure Container Apps
+        run: |
+          az containerapp update \
+            --name student-management-api \
+            --resource-group student-management-rg \
+            --container-name simple-hello-world-container \
+            --image "$IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Verify deployment health
+        run: |
+          EXPECTED_IMAGE="$IMAGE_NAME:$IMAGE_TAG"
+
+          for attempt in {1..30}; do
+            echo "Health verification attempt $attempt"
+
+            READY_REVISION=$(az containerapp show \
+              --name student-management-api \
+              --resource-group student-management-rg \
+              --query properties.latestReadyRevisionName \
+              --output tsv)
+
+            if [ -n "$READY_REVISION" ]; then
+              READY_IMAGE=$(az containerapp revision show \
+                --name student-management-api \
+                --resource-group student-management-rg \
+                --revision "$READY_REVISION" \
+                --query "properties.template.containers[?name=='simple-hello-world-container'].image | [0]" \
+                --output tsv)
+
+              if [ "$READY_IMAGE" = "$EXPECTED_IMAGE" ]; then
+                if curl --fail --silent --show-error \
+                  --max-time 15 \
+                  "https://student-management-api.mangocoast-6aff7537.centralus.azurecontainerapps.io/actuator/health/readiness"; then
+                  echo
+                  echo "Deployment successful. Application is healthy."
+                  exit 0
+                fi
+              fi
+            fi
+
+            echo "Waiting for the new revision to become ready..."
+            sleep 10
+          done
+
+          echo "Deployment health verification failed."
+          exit 1    
